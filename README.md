@@ -62,6 +62,15 @@ to dev. Pull `main` before starting a new branch, to get that commit. Merges tha
 `deploy/` make no release, because Argo CD applies them directly. Prod is still promoted by
 changing its tag in a pull request.
 
+## Deployment checks
+
+CI lints both charts and validates everything they render, plus the Argo CD files, against the
+Kubernetes and Argo CD schemas. To run the same checks (needs helm and Docker):
+
+```sh
+make helm-lint validate
+```
+
 ## Frontend checks
 
 No local Node needed:

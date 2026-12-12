@@ -7,10 +7,17 @@ TRAEFIK_VERSION := 43.2.0
 KUBERNETES_VERSION := v1.37.0
 ARGOCD_CHART_VERSION := 10.20.9
 
+# Checks Kubernetes YAML against the API schemas: built-in kinds for our cluster version,
+# Argo CD kinds from a community catalog. Image and catalog are pinned.
+KUBECONFORM := docker run --rm -i -v "$(CURDIR)":/repo:ro -w /repo \
+	ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e \
+	-strict -summary -kubernetes-version $(KUBERNETES_VERSION:v%=%) -schema-location default \
+	-schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/d2e317b7e8745be8edec578f8fab731be1a4a345/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+
 ENV ?= dev
 NAMESPACE := daw-$(ENV)
 
-.PHONY: cluster-up secrets argocd-up argocd-ui deploy open cluster-stop
+.PHONY: cluster-up secrets argocd-up argocd-ui deploy open cluster-stop helm-lint validate
 
 cluster-up:
 	minikube start --profile $(PROFILE) --cpus 4 --memory 6g \
@@ -61,3 +68,17 @@ open:
 
 cluster-stop:
 	minikube stop --profile $(PROFILE)
+
+helm-lint:
+	helm lint --strict deploy/helm/postgres
+	helm lint --strict deploy/helm/daw --values deploy/envs/dev/values.yaml
+	helm lint --strict deploy/helm/daw --values deploy/envs/prod/values.yaml
+
+# pipefail, so a chart that fails to render fails the target even though its output is piped.
+validate: SHELL := bash
+validate: .SHELLFLAGS := -o pipefail -ec
+validate:
+	helm template postgres deploy/helm/postgres | $(KUBECONFORM) -
+	helm template daw deploy/helm/daw --values deploy/envs/dev/values.yaml | $(KUBECONFORM) -
+	helm template daw deploy/helm/daw --values deploy/envs/prod/values.yaml | $(KUBECONFORM) -
+	$(KUBECONFORM) deploy/argocd/root.yaml deploy/argocd/apps
