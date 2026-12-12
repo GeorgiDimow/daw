@@ -1,9 +1,12 @@
-# On every merge to main: run CI on the merged commit, then publish the images it scanned.
+# On every merge to main: run CI on the merged commit, publish the images it scanned,
+# then point dev at them.
 name: Release
 
 on:
   push:
     branches: [main]
+    # Chart and settings changes need no new images; Argo CD applies them from main itself.
+    paths-ignore: [deploy/**]
 
 permissions:
   contents: read
@@ -51,3 +54,24 @@ jobs:
           docker tag "daw-$COMPONENT:$GITHUB_SHA" "$target"
           docker push "$target"
           echo "Published \`$target\`" >> "$GITHUB_STEP_SUMMARY"
+
+  # Commits the new tag for Argo CD to deploy, once both images exist. This is the only job
+  # that can write to the repository. A push made with GITHUB_TOKEN starts no workflows,
+  # so it cannot set off another release.
+  update-dev:
+    name: Update dev
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the script compares release history
+      - name: Commit the new tag
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: .github/scripts/update-dev-tag.sh "$GITHUB_SHA"
