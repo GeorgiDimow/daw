@@ -57,6 +57,11 @@ you delete the Secret, delete that volume too.
 Each merge to `main` reruns CI and then publishes both images, tagged with the commit hash:
 `ghcr.io/georgidimow/daw-backend` and `ghcr.io/georgidimow/daw-frontend`.
 
+The release then commits that hash to `deploy/envs/dev/values.yaml`, and Argo CD rolls it out
+to dev. Pull `main` before starting a new branch, to get that commit. Merges that only change
+`deploy/` make no release, because Argo CD applies them directly. Prod is still promoted by
+changing its tag in a pull request.
+
 ## Frontend checks
 
 No local Node needed:
