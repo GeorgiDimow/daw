@@ -1,0 +1,53 @@
+# On every merge to main: run CI on the merged commit, then publish the images it scanned.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One release at a time, and never cancel one halfway through publishing.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # The same lint, test, build and scan jobs a pull request gets.
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  # Waits for both components, so a commit is released whole or not at all if a check fails.
+  publish:
+    name: Publish ${{ matrix.component }}
+    needs: ci
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [backend, frontend]
+    env:
+      COMPONENT: ${{ matrix.component }}
+      REGISTRY: ghcr.io
+    steps:
+      # The file the scan job checked. Nothing is rebuilt here.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ matrix.component }}-image
+          path: ${{ runner.temp }}
+      - name: Log in to the registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login "$REGISTRY" --username "$GITHUB_ACTOR" --password-stdin
+      - name: Push the scanned image
+        run: |
+          docker load --input "$RUNNER_TEMP/image.tar"
+          # Registry paths must be lowercase, and account names need not be.
+          target="$REGISTRY/${GITHUB_REPOSITORY_OWNER,,}/daw-$COMPONENT:$GITHUB_SHA"
+          docker tag "daw-$COMPONENT:$GITHUB_SHA" "$target"
+          docker push "$target"
+          echo "Published \`$target\`" >> "$GITHUB_STEP_SUMMARY"

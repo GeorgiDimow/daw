@@ -2,6 +2,8 @@ name: CI
 
 on:
   pull_request:
+  # release.yml runs these same checks on main.
+  workflow_call:
 
 # The jobs only read the code.
 permissions:
@@ -9,7 +11,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push replaces a pull request run, but never interrupts a release.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Actions are pinned to commit hashes because tags can be moved to point at other code.
 jobs:
