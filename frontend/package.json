@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "test": "vitest run",
+    "typecheck": "tsc",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
