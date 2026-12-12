@@ -1,0 +1,5 @@
+apiVersion: v2
+name: daw
+description: DAW frontend, backend, database migration and ingress
+type: application
+version: 0.1.0
