@@ -1,0 +1,20 @@
+# The one Application applied by hand (make argocd-up). It creates everything in apps/
+# from main, so later changes to those files need only a merge.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/GeorgiDimow/DAW.git
+    targetRevision: main
+    path: deploy/argocd/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

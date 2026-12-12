@@ -1,0 +1,26 @@
+# The dev database.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: postgres-dev
+  namespace: argocd
+spec:
+  project: daw
+  source:
+    repoURL: https://github.com/GeorgiDimow/DAW.git
+    targetRevision: main
+    path: deploy/helm/postgres
+    helm:
+      releaseName: postgres
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: daw-dev
+  syncPolicy:
+    automated:
+      selfHeal: true # no prune: never delete database objects automatically
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

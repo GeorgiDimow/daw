@@ -22,17 +22,35 @@ Needs minikube, kubectl and helm.
 
 ```sh
 make cluster-up   # creates the "daw" cluster and installs Traefik
-make deploy       # dev environment; add ENV=prod for prod
+make argocd-up    # installs Argo CD, which deploys dev from main
 make open         # then browse to http://daw-dev.localhost:8080
 make cluster-stop
 ```
 
+## GitOps with Argo CD
+
+The cluster follows the `main` branch. `deploy/argocd/root.yaml` creates the apps in
+`deploy/argocd/apps/`:
+
+| App | Namespace | Sync |
+| --- | --- | --- |
+| `postgres-dev`, `daw-dev` | `daw-dev` | automatic, within about a minute of a merge |
+| `postgres-prod`, `daw-prod` | `daw-prod` | manual |
+
+To change what runs, change `deploy/` through a pull request. Manual edits to dev are undone.
+
+`make argocd-ui` prints the admin password and opens the UI at https://localhost:8443.
+To deploy prod, sync `postgres-prod` and then `daw-prod` there.
+
+Without Argo CD, `make deploy` (add `ENV=prod` for prod) installs the charts from your
+working copy instead.
+
 `deploy/helm/` has two charts: `postgres`, and `daw` (backend, frontend, migration job and
 ingress). Settings for each environment, including the image tag, are in `deploy/envs/`.
 
-Passwords are generated into the `daw-secrets` Secret on the first deploy and are not in Git.
-Postgres only reads its password when the database volume is created, so if you delete the
-Secret, delete that volume too.
+Passwords are generated into the `daw-secrets` Secret when an environment is first set up and
+are not in Git. Postgres only reads its password when the database volume is created, so if
+you delete the Secret, delete that volume too.
 
 ## Releases
 
