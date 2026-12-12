@@ -16,6 +16,11 @@ Changes in `backend/app` and `frontend/src` reload as you save. After changing d
 config files or migrations, run the command again. `docker compose down` stops everything;
 add `-v` to delete the database too.
 
+## Releases
+
+Each merge to `main` reruns CI and then publishes both images, tagged with the commit hash:
+`ghcr.io/georgidimow/daw-backend` and `ghcr.io/georgidimow/daw-frontend`.
+
 ## Frontend checks
 
 No local Node needed:
