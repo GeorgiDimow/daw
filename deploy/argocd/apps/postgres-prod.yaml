@@ -1,0 +1,17 @@
+# The prod database. Sync it before daw-prod the first time.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: postgres-prod
+  namespace: argocd
+spec:
+  project: daw
+  source:
+    repoURL: https://github.com/GeorgiDimow/DAW.git
+    targetRevision: main
+    path: deploy/helm/postgres
+    helm:
+      releaseName: postgres
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: daw-prod

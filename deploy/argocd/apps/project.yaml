@@ -1,0 +1,17 @@
+# Limits what the apps below may do: this repository only, into these two namespaces only,
+# and nothing cluster-wide.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: daw
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1" # before the apps that use it
+spec:
+  sourceRepos:
+    - https://github.com/GeorgiDimow/DAW.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: daw-dev
+    - server: https://kubernetes.default.svc
+      namespace: daw-prod

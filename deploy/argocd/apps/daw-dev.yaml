@@ -1,0 +1,29 @@
+# Follows main automatically. The migration hook in the chart runs before each rollout.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: daw-dev
+  namespace: argocd
+spec:
+  project: daw
+  source:
+    repoURL: https://github.com/GeorgiDimow/DAW.git
+    targetRevision: main
+    path: deploy/helm/daw
+    helm:
+      releaseName: daw
+      valueFiles:
+        - ../../envs/dev/values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: daw-dev
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true # undo manual changes in the cluster
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

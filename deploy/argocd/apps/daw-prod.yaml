@@ -1,0 +1,19 @@
+# No automated sync: merging only marks it OutOfSync, and you press Sync to deploy.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: daw-prod
+  namespace: argocd
+spec:
+  project: daw
+  source:
+    repoURL: https://github.com/GeorgiDimow/DAW.git
+    targetRevision: main
+    path: deploy/helm/daw
+    helm:
+      releaseName: daw
+      valueFiles:
+        - ../../envs/prod/values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: daw-prod
