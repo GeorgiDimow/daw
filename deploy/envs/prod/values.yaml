@@ -1,6 +1,6 @@
 # Prod settings for the daw chart. Change the tag only to promote a release.
 image:
-  tag: bd2eee0defffd1c7a6c52180e3c0b0897befda7a
+  tag: c53190fd1179c6ac7d024d87c354ada18f5847fc
 ingress:
   host: daw.localhost
 backend:
