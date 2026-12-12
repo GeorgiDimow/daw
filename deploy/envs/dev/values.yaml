@@ -1,5 +1,5 @@
 # Dev settings for the daw chart.
 image:
-  tag: bfbedf42d476bfdd939c295857ea184a297c1e07
+  tag: c53190fd1179c6ac7d024d87c354ada18f5847fc
 ingress:
   host: daw-dev.localhost
