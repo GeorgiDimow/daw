@@ -62,16 +62,35 @@ jobs:
       - run: uv run pytest
 
   image:
-    name: Image build and scan
+    name: Image build
     needs: [lint, test]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build --pull --tag daw-backend:${{ github.sha }} backend
+      # Each job gets a fresh machine, so the image travels to the next one as a file.
+      - run: docker save --output "$RUNNER_TEMP/daw-backend.tar" daw-backend:${{ github.sha }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-image
+          path: ${{ runner.temp }}/daw-backend.tar
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
+  scan:
+    name: Image scan
+    needs: image
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-image
+          path: ${{ runner.temp }}
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.77.0
-          image-ref: daw-backend:${{ github.sha }}
+          input: ${{ runner.temp }}/daw-backend.tar
           scanners: vuln,secret
           severity: HIGH,CRITICAL
           # Fail only on problems that have a released fix, so the job stays actionable.
