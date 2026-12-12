@@ -22,8 +22,11 @@ app.include_router(auth.router)
 
 
 @app.get("/healthz")
-def healthz() -> dict[str, str]:
-    """Liveness: the process is up. Deliberately does not touch the database."""
+async def healthz() -> dict[str, str]:
+    """Liveness: the process is up. Deliberately does not touch the database.
+
+    Async, so it answers even while every worker thread is busy with logins.
+    """
     return {"status": "ok"}
 
 

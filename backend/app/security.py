@@ -1,3 +1,4 @@
+import threading
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -8,18 +9,25 @@ from app.config import get_settings
 
 ALGORITHM = "HS256"
 
+# Each hash or check holds 64 MiB while it runs, and requests run in up to 40 threads.
+# Without a cap, a burst of logins uses enough memory to get the container killed.
+MAX_CONCURRENT_HASHES = 4
+
 _hasher = PasswordHasher()
+_hash_slots = threading.BoundedSemaphore(MAX_CONCURRENT_HASHES)
 # Checked when the email is unknown, so both login failures take about as long.
 _DUMMY_HASH = _hasher.hash("not-a-real-password")
 
 
 def hash_password(password: str) -> str:
-    return _hasher.hash(password)
+    with _hash_slots:
+        return _hasher.hash(password)
 
 
 def verify_password(password: str, password_hash: str | None) -> bool:
     try:
-        _hasher.verify(password_hash or _DUMMY_HASH, password)
+        with _hash_slots:
+            _hasher.verify(password_hash or _DUMMY_HASH, password)
     except VerifyMismatchError:
         return False
     return password_hash is not None
